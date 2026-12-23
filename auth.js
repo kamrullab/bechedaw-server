@@ -9,7 +9,7 @@ export const origin=env.BETTER_AUTH_URL||'http://localhost:3000'
 const auth=db&&betterAuth({baseURL:origin,secret:env.BETTER_AUTH_SECRET,database:mongodbAdapter(db,{client}),user:{modelName:'users'},emailAndPassword:{enabled:true,minPasswordLength:6},plugins:[jwt()],databaseHooks:{user:{create:{before:async user=>({data:{...user,role:'user',wishlist:[]}})}}}})
 export function mount(app){
 app.use('/api',(req,res,next)=>{ensure(db,503,'Catalog preview only. Accounts require a connected database.');next()})
-app.all('/api/auth/*path',toNodeHandler(auth))
+if(!db)return; app.all('/api/auth/*path',toNodeHandler(auth))
 app.use('/api',async(req,res,next)=>{
 const headers=fromNodeHeaders(req.headers)
 const session=await auth.api.getSession({headers})
