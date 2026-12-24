@@ -1,12 +1,21 @@
+import orders from './orders.js'
+import payments,{webhook} from './payments.js'
+import dashboard from './dashboard.js'
+import profiles from './profiles.js'
+import inventory from './inventory.js'
+import admin from './admin.js'
 import express from 'express'
 import {mount} from './auth.js'
 import browse from './browse.js'
 import assistant from './assistant.js'
 const app=express()
+app.post('/api/webhook',express.raw({type:'application/json'}),webhook)
 app.use(express.json({limit:'100kb'}))
 browse(app)
 assistant(app)
 mount(app)
-app.use((err,req,res,next)=>{res.status(err.status||500).json({message:err.status?err.message:'Service unavailable. Try again later.'})})
+for(const route of [orders,payments,dashboard,profiles,inventory,admin])route(app)
+app.use((err,req,res,next)=>{if(err.name==='ZodError')return res.status(400).json({message:'Check '+err.issues[0].path.join('.')});res.status(err.status||500).json({message:err.status?err.message:'Service unavailable. Try again later.'})})
 if(!process.env.VERCEL)app.listen(process.env.PORT||4000)
 export default app
+
