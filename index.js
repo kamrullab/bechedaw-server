@@ -5,11 +5,12 @@ import profiles from "./profiles.js";
 import inventory from "./inventory.js";
 import admin from "./admin.js";
 import express from "express";
-import { mount } from "./auth.js";
+import { mount, mountAuth } from "./auth.js";
 import browse from "./browse.js";
 import assistant from "./assistant.js";
 const app = express();
 app.post("/api/webhook", express.raw({ type: "application/json" }), webhook);
+mountAuth(app)
 app.use(express.json({ limit: "100kb" }));
 browse(app);
 assistant(app);
@@ -31,3 +32,4 @@ app.use((err, req, res, next) => {
 });
 if (!process.env.VERCEL) app.listen(process.env.PORT || 4000);
 export default app;
+

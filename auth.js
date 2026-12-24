@@ -25,6 +25,10 @@ const auth =
       },
     },
   });
+export function mountAuth(app) {
+  if(db) app.all("/api/auth/*path", toNodeHandler(auth))
+  else app.get("/api/auth/get-session", (req,res)=>res.json(null))
+}
 export function mount(app) {
   app.use("/api", (req, res, next) => {
     ensure(
@@ -35,7 +39,7 @@ export function mount(app) {
     next();
   });
   if (!db) return;
-  app.all("/api/auth/*path", toNodeHandler(auth));
+
   app.use("/api", async (req, res, next) => {
     const headers = fromNodeHeaders(req.headers);
     const session = await auth.api.getSession({ headers });
@@ -64,3 +68,4 @@ export const role = (r) => (req, res, next) => {
   );
   next();
 };
+
