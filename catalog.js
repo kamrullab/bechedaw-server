@@ -1,2 +1,41 @@
-export const categories=['Electronics','Furniture','Fashion','Vehicles','Books','Appliances']
-export const samples=['Wireless headphones','Canon DSLR camera','Nike running shoes','Lounge chair','MacBook Pro','City bicycle','Classic wristwatch','Paperback collection','Slim laptop','Eau de parfum','Coffee maker','Studio headphones'].map((title,i)=>({_id:String(i),title,price:[4500,28500,3200,6800,62500,8900,2100,850,39000,2500,4800,3700][i],category:categories[[0,0,2,1,0,3,2,4,0,2,5,0][i]],images:['/'+i+'.jpg'],condition:['Like new','Used','New'][i%3],location:['Dhanmondi','Gulshan','Mirpur','Uttara'][i%4]+', Dhaka',description:['Lightly used and carefully stored. Check it in person before pickup.','Previously owned with minor signs of wear. Available for local pickup.','Unused, available for inspection and handover.'][i%3],status:'approved',featured:i<4,views:50-i,createdAt:new Date(Date.now()-i*86400000)}))
+export const categories = [
+  "Electronics",
+  "Furniture",
+  "Fashion",
+  "Vehicles",
+  "Books",
+  "Appliances",
+];
+export const samples = [
+  "Wireless headphones",
+  "Canon DSLR camera",
+  "Nike running shoes",
+  "Lounge chair",
+  "MacBook Pro",
+  "City bicycle",
+  "Classic wristwatch",
+  "Paperback collection",
+  "Slim laptop",
+  "Eau de parfum",
+  "Coffee maker",
+  "Studio headphones",
+].map((title, i) => ({
+  _id: String(i),
+  title,
+  price: [
+    4500, 28500, 3200, 6800, 62500, 8900, 2100, 850, 39000, 2500, 4800, 3700,
+  ][i],
+  category: categories[[0, 0, 2, 1, 0, 3, 2, 4, 0, 2, 5, 0][i]],
+  images: ["/" + i + ".jpg"],
+  condition: ["Like new", "Used", "New"][i % 3],
+  location: ["Dhanmondi", "Gulshan", "Mirpur", "Uttara"][i % 4] + ", Dhaka",
+  description: [
+    "Lightly used and carefully stored. Check it in person before pickup.",
+    "Previously owned with minor signs of wear. Available for local pickup.",
+    "Unused, available for inspection and handover.",
+  ][i % 3],
+  status: "approved",
+  featured: i < 4,
+  views: 50 - i,
+  createdAt: new Date(Date.now() - i * 86400000),
+}));

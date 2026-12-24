@@ -1,21 +1,67 @@
-import {c,db,escapeText,ensure} from './db.js'
-import {samples,categories} from './catalog.js'
-export default function browse(app){
-app.get('/api/categories',async(req,res)=>res.json(db?await c('categories').find({active:true}).toArray():categories.map(name=>({name}))))
-app.get('/api/listings',async({query:q},res)=>{
-let filter={status:'approved',price:{$gte:Number(q.min||0),$lte:Number(q.max||1e10)},location:{$regex:escapeText(q.location),$options:'i'}}
-if(q.q)filter.$or=['title','description'].map(k=>({[k]:{$regex:escapeText(q.q),$options:'i'}}))
-for(let k of ['category','condition'])if(q[k])filter[k]=String(q[k])
-if(q.featured)filter.featured=true
-let sort=({low:{price:1},high:{price:-1},popular:{views:-1}}[q.sort]||{createdAt:-1}),skip=(Math.max(1,parseInt(q.page)||1)-1)*8
-if(db)return res.json({items:await c('listings').find(filter).sort({...sort,_id:1}).skip(skip).limit(8).toArray(),count:await c('listings').countDocuments(filter)})
-let rows=samples.filter(x=>(!q.featured||x.featured)&&(!q.category||x.category===q.category)&&(!q.condition||x.condition===q.condition)&&x.price>=filter.price.$gte&&x.price<=filter.price.$lte&&new RegExp(escapeText(q.location),'i').test(x.location)&&new RegExp(escapeText(q.q),'i').test(x.title+' '+x.description))
-if(sort.price)rows.sort((a,b)=>(a.price-b.price)*sort.price)
-res.json({items:rows.slice(skip,skip+8),count:rows.length,preview:true})
-})
-app.get('/api/listings/:id',async({params:{id}},res)=>{
-let item=db?await c('listings').findOneAndUpdate({_id:id,status:'approved'},{$inc:{views:1}},{returnDocument:'after'}):samples.find(x=>x._id===id)
-ensure(item,404,'Listing unavailable')
-res.json(item)
-})
+import { c, db, escapeText, ensure } from "./db.js";
+import { samples, categories } from "./catalog.js";
+export default function browse(app) {
+  app.get("/api/categories", async (req, res) =>
+    res.json(
+      db
+        ? await c("categories").find({ active: true }).toArray()
+        : categories.map((name) => ({ name })),
+    ),
+  );
+  app.get("/api/listings", async ({ query: q }, res) => {
+    let filter = {
+      status: "approved",
+      price: { $gte: Number(q.min || 0), $lte: Number(q.max || 1e10) },
+      location: { $regex: escapeText(q.location), $options: "i" },
+    };
+    if (q.q)
+      filter.$or = ["title", "description"].map((k) => ({
+        [k]: { $regex: escapeText(q.q), $options: "i" },
+      }));
+    for (let k of ["category", "condition"]) if (q[k]) filter[k] = String(q[k]);
+    if (q.featured) filter.featured = true;
+    let sort = {
+        low: { price: 1 },
+        high: { price: -1 },
+        popular: { views: -1 },
+      }[q.sort] || { createdAt: -1 },
+      skip = (Math.max(1, parseInt(q.page) || 1) - 1) * 8;
+    if (db)
+      return res.json({
+        items: await c("listings")
+          .find(filter)
+          .sort({ ...sort, _id: 1 })
+          .skip(skip)
+          .limit(8)
+          .toArray(),
+        count: await c("listings").countDocuments(filter),
+      });
+    let rows = samples.filter(
+      (x) =>
+        (!q.featured || x.featured) &&
+        (!q.category || x.category === q.category) &&
+        (!q.condition || x.condition === q.condition) &&
+        x.price >= filter.price.$gte &&
+        x.price <= filter.price.$lte &&
+        new RegExp(escapeText(q.location), "i").test(x.location) &&
+        new RegExp(escapeText(q.q), "i").test(x.title + " " + x.description),
+    );
+    if (sort.price) rows.sort((a, b) => (a.price - b.price) * sort.price);
+    res.json({
+      items: rows.slice(skip, skip + 8),
+      count: rows.length,
+      preview: true,
+    });
+  });
+  app.get("/api/listings/:id", async ({ params: { id } }, res) => {
+    let item = db
+      ? await c("listings").findOneAndUpdate(
+          { _id: id, status: "approved" },
+          { $inc: { views: 1 } },
+          { returnDocument: "after" },
+        )
+      : samples.find((x) => x._id === id);
+    ensure(item, 404, "Listing unavailable");
+    res.json(item);
+  });
 }
