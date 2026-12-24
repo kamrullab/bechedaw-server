@@ -1,3 +1,4 @@
+import { preview } from "./preview.js";
 import orders from "./orders.js";
 import payments, { webhook } from "./payments.js";
 import dashboard from "./dashboard.js";
@@ -10,10 +11,12 @@ import browse from "./browse.js";
 import assistant from "./assistant.js";
 const app = express();
 app.post("/api/webhook", express.raw({ type: "application/json" }), webhook);
-mountAuth(app)
+mountAuth(app);
 app.use(express.json({ limit: "100kb" }));
 browse(app);
 assistant(app);
+if (!process.env.MONGODB_URI && process.env.PREVIEW_ADMIN)
+  preview(app, process.env.PREVIEW_ADMIN);
 mount(app);
 for (const route of [orders, payments, dashboard, profiles, inventory, admin])
   route(app);
@@ -22,14 +25,9 @@ app.use((err, req, res, next) => {
     return res
       .status(400)
       .json({ message: "Check " + err.issues[0].path.join(".") });
-  res
-    .status(err.status || 500)
-    .json({
-      message: err.status
-        ? err.message
-        : "Service unavailable. Try again later.",
-    });
+  res.status(err.status || 500).json({
+    message: err.status ? err.message : "Service unavailable. Try again later.",
+  });
 });
 if (!process.env.VERCEL) app.listen(process.env.PORT || 4000);
 export default app;
-

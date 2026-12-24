@@ -26,8 +26,9 @@ const auth =
     },
   });
 export function mountAuth(app) {
-  if(db) app.all("/api/auth/*path", toNodeHandler(auth))
-  else app.get("/api/auth/get-session", (req,res)=>res.json(null))
+  if (db) app.all("/api/auth/*path", toNodeHandler(auth));
+  else if (!process.env.PREVIEW_ADMIN)
+    app.get("/api/auth/get-session", (req, res) => res.json(null));
 }
 export function mount(app) {
   app.use("/api", (req, res, next) => {
@@ -68,4 +69,3 @@ export const role = (r) => (req, res, next) => {
   );
   next();
 };
-

@@ -16,3 +16,4 @@ Set these variables on the API Vercel project, then redeploy with vercel --prod.
 After connecting MongoDB, register a dedicated administrator on the site and verify the account owner independently. Set role to admin for its exact _id in users using Atlas. Create categories from dashboard, register separate seller and buyer accounts, approve seller and inventory. No default credentials. Share evaluation accounts privately.
 
 Before accepting payments, test all three roles, webhook delivery and expiration, add reservation recovery for network failures and implement refunds. Production uploads, notification delivery, comprehensive analytics and end-to-end validation remain outstanding.
+The optional PREVIEW_ADMIN sensitive variable enables read-only evaluation access to sample data only when MONGODB_URI is absent. Credentials are provided privately.
