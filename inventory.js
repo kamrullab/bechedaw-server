@@ -21,7 +21,8 @@ export default function inventory(app) {
         location: text,
         condition: z.enum(["Used", "New", "Like new", "Refurbished"]),
         price: z.coerce.number().int().positive().max(999999),
-        image: photo,
+        image: photo.or(z.string().regex(/^\/\d+\.jpg$/)),
+        extraImages: z.array(photo).max(4).optional(),
       })
       .parse(body);
     ensure(
@@ -29,14 +30,35 @@ export default function inventory(app) {
     );
     let item = {
       ...fields,
-      images: [fields.image],
+      images: [fields.image, ...(fields.extraImages || [])],
       sellerId: uid,
       status: "pending",
       updatedAt: new Date(),
     };
-    if (body.id)
-      ensure((await c("listings").updateOne(key, { $set: item })).matchedCount);
-    else
+    if (body.id) {
+      const previous = await c("listings").findOneAndUpdate(key, {
+        $set: item,
+      });
+      ensure(previous, 409, "This listing cannot be changed");
+      if (previous.price > item.price)
+        await c("users").updateMany(
+          { wishlist: key._id },
+          {
+            $push: {
+              notifications: {
+                $each: [
+                  {
+                    message: item.title + " · Price reduced to ৳" + item.price,
+                    createdAt: new Date(),
+                  },
+                ],
+                $position: 0,
+                $slice: 25,
+              },
+            },
+          },
+        );
+    } else
       await c("listings").insertOne({
         ...item,
         _id: crypto.randomUUID(),

@@ -6,21 +6,65 @@ import { createLocalJWKSet, jwtVerify } from "jose";
 import { db, client, env, c, ensure } from "./db.js";
 import { ObjectId } from "mongodb";
 export const origin = env.BETTER_AUTH_URL || "http://localhost:3000";
-const auth =
+import { createAuthMiddleware, APIError } from "better-auth/api";
+export const auth =
   db &&
   betterAuth({
     baseURL: origin,
     secret: env.BETTER_AUTH_SECRET,
     database: mongodbAdapter(db, { client }),
-    user: { modelName: "users" },
+    user: {
+      modelName: "users",
+      additionalFields: {
+        sellerStatus: { type: "string", required: false, input: false },
+        wantsSeller: { type: "boolean", defaultValue: false },
+        role: { type: "string", defaultValue: "user", input: false },
+      },
+    },
     emailAndPassword: { enabled: true, minPasswordLength: 6 },
     plugins: [jwt()],
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/sign-up/email") {
+          const { password = "", name = "", image = "" } = ctx.body || {};
+          if (
+            !/[A-Z]/.test(password) ||
+            !/[a-z]/.test(password) ||
+            !name.trim() ||
+            !/^https:\/\//.test(image)
+          )
+            throw new APIError("BAD_REQUEST", {
+              message:
+                "Enter a name, HTTPS profile image and password with upper and lower case letters.",
+            });
+        }
+      }),
+    },
     databaseHooks: {
       user: {
         create: {
           before: async (user) => ({
-            data: { ...user, role: "user", wishlist: [] },
+            data: {
+              ...user,
+              role: user.wantsSeller ? "seller" : "user",
+              wishlist: [],
+              ...(user.wantsSeller ? { sellerStatus: "pending" } : {}),
+            },
           }),
+          after: async (u) => {
+            if (u.wantsSeller)
+              await c("sellerApplications").updateOne(
+                { _id: String(u.id) },
+                {
+                  $setOnInsert: {
+                    status: "pending",
+                    createdAt: new Date(),
+                    businessName: u.name,
+                  },
+                },
+                { upsert: true },
+              );
+          },
         },
       },
     },
@@ -45,7 +89,7 @@ export function mount(app) {
     const headers = fromNodeHeaders(req.headers);
     const session = await auth.api.getSession({ headers });
     ensure(session, 401, "Please sign in");
-    const keys = await auth.api.getJwks();
+    const keys = await auth.api.getJwks({ headers });
     const { payload } = await jwtVerify(
       (req.headers.authorization || "").slice(7),
       createLocalJWKSet(keys),

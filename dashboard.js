@@ -1,10 +1,11 @@
 import { c } from "./db.js";
+import { analytics } from "./analytics.js";
 export default function dashboard(app) {
   app.get("/api/dashboard", async ({ uid, me }, res) => {
     const admin = me.role === "admin",
       seller = me.role === "seller" && me.sellerStatus === "approved";
     let scope = admin ? {} : seller ? { sellerId: uid } : { buyerId: uid };
-    let data = {};
+    let data = { analytics: await analytics({ admin, seller, uid, scope }) };
     for (let [key, filter] of Object.entries({
       orders: { buyerId: uid },
       reviews: { reviewerId: uid },
@@ -27,9 +28,12 @@ export default function dashboard(app) {
       data[key] = await c(key === "sales" ? "orders" : key)
         .find(filter)
         .sort({ createdAt: -1 })
-        .limit(100)
+        .project({ notifications: 0, document: 0 })
         .toArray();
     }
+    if (admin) data.sellers = data.users.filter((u) => u.role === "seller");
+    if (seller)
+      data.feedback = await c("reviews").find({ sellerId: uid }).toArray();
     data.wishlist = await c("listings")
       .find({ _id: { $in: me.wishlist || [] }, status: "approved" })
       .toArray();

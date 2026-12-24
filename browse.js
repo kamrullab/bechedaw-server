@@ -1,6 +1,19 @@
+import { ObjectId } from "mongodb";
 import { c, db, escapeText, ensure } from "./db.js";
 import { samples, categories } from "./catalog.js";
 export default function browse(app) {
+  app.get("/api/testimonials", async (req, res) =>
+    res.json(
+      db
+        ? await c("reviews")
+            .find({ rating: { $gte: 4 }, removed: { $ne: true } })
+            .project({ rating: 1, comment: 1 })
+            .sort({ createdAt: -1 })
+            .limit(3)
+            .toArray()
+        : [],
+    ),
+  );
   app.get("/api/categories", async (req, res) =>
     res.json(
       db
@@ -62,6 +75,37 @@ export default function browse(app) {
         )
       : samples.find((x) => x._id === id);
     ensure(item, 404, "Listing unavailable");
+    if (db) {
+      const seller = await c("users").findOne(
+        {
+          _id: new ObjectId(item.sellerId),
+          isBanned: { $ne: true },
+          sellerStatus: "approved",
+        },
+        { projection: { name: 1, image: 1, businessName: 1 } },
+      );
+      ensure(seller, 404, "Seller unavailable");
+      const match = { sellerId: item.sellerId, removed: { $ne: true } };
+      const [score] = await c("reviews")
+        .aggregate([
+          { $match: match },
+          {
+            $group: {
+              _id: null,
+              rating: { $avg: "$rating" },
+              count: { $sum: 1 },
+            },
+          },
+        ])
+        .toArray();
+      item.seller = { ...seller, ...score };
+      item.reviews = await c("reviews")
+        .find(match)
+        .project({ rating: 1, comment: 1 })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .toArray();
+    }
     res.json(item);
   });
 }
