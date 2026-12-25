@@ -28,10 +28,26 @@ export default function dashboard(app) {
       data[key] = await c(key === "sales" ? "orders" : key)
         .find(filter)
         .sort({ createdAt: -1 })
-        .project({ notifications: 0, document: 0 })
+        .project({ notifications: 0, document: 0, wishlist: 0 })
         .toArray();
     }
-    if (admin) data.sellers = data.users.filter((u) => u.role === "seller");
+    if (admin) {
+      const byId = new Map(data.users.map((u) => [String(u._id), u]));
+      data.sellers = data.users.filter(
+        (u) => u.role === "seller" || u.sellerStatus,
+      );
+      data.sellerApplications = data.sellerApplications.map((a) => ({
+        ...a,
+        name: byId.get(a._id)?.name,
+        email: byId.get(a._id)?.email,
+      }));
+      for (const p of data.payments) {
+        p.buyerName = byId.get(p.buyerId)?.name;
+        p.sellerName = byId.get(p.sellerId)?.name;
+      }
+    }
+    if (!admin)
+      data.listings = data.listings?.filter((x) => x.status !== "removed");
     if (seller)
       data.feedback = await c("reviews").find({ sellerId: uid }).toArray();
     data.wishlist = await c("listings")
@@ -42,7 +58,12 @@ export default function dashboard(app) {
         { $match: { ...scope, paymentStatus: "paid" } },
         {
           $group: {
-            _id: { $dateToString: { format: "%Y-%m", date: "$createdAt" } },
+            _id: {
+              $dateToString: {
+                format: "%Y-%m",
+                date: { $ifNull: ["$paidAt", "$createdAt"] },
+              },
+            },
             total: { $sum: "$amount" },
             orders: { $sum: 1 },
           },

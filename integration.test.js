@@ -35,6 +35,8 @@ test("Marketplace role lifecycle", async (t) => {
         headers,
         ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
       });
+      if (response.headers.get("content-type")?.includes("application/pdf"))
+        return Buffer.from(await response.arrayBuffer());
       let json = await response.json();
       assert.equal(response.status, status, path + " " + json?.message);
 
@@ -72,6 +74,16 @@ test("Marketplace role lifecycle", async (t) => {
     1,
   );
   await buyer("admin", {}, 403);
+  const pendingId = (await pending("me"))._id;
+  await admin("admin", { action: "reject", id: pendingId });
+  assert.equal((await pending("me")).role, "user");
+  assert.ok(
+    (await admin("dashboard")).sellers.some(
+      (x) => x.sellerStatus === "rejected",
+    ),
+  );
+  await admin("admin", { action: "approve", id: pendingId }, 409);
+  await buyer("listings?min=1000&max=20", null, 400);
   await admin("admin", { action: "category", id: "", name: "Books" });
   await seller("apply", {
     businessName: "Local",
@@ -160,7 +172,12 @@ test("Marketplace role lifecycle", async (t) => {
   }
   assert.equal(await c("payments").countDocuments({ status: "paid" }), 1);
   const order = { id: session.client_reference_id };
-  await buyer("order", { ...order, action: "ship" }, 400);
+  assert.equal(
+    (await buyer("receipt/" + order.id)).subarray(0, 4).toString(),
+    "%PDF",
+  );
+  await pending("receipt/" + order.id, null, 404);
+  await buyer("order", { ...order, action: "ship" }, 403);
   await buyer("order", { ...order, action: "deliver" }, 400);
   await seller("order", { ...order, action: "ship" });
   await seller("order", { ...order, action: "seller delivered" });
@@ -216,4 +233,3 @@ test("Marketplace role lifecycle", async (t) => {
   await admin("admin", { action: "ban", id });
   await seller("dashboard", null, 403);
 });
-

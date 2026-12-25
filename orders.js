@@ -4,8 +4,14 @@ import { text } from "./profiles.js";
 export default function orders(app) {
   app.post(
     "/api/order",
-    async ({ uid, body: { id, action, rating, comment } }, res) => {
+    async ({ uid, me, body: { id, action, rating, comment } }, res) => {
       ensure(typeof id === "string");
+      if (["ship", "seller delivered"].includes(action))
+        ensure(
+          me.role === "seller" && me.sellerStatus === "approved",
+          403,
+          "Approved seller required",
+        );
       if (action === "review") {
         let order = await c("orders").findOne({
           _id: id,
@@ -21,6 +27,7 @@ export default function orders(app) {
         );
         await c("reviews").insertOne({
           _id: id,
+          orderId: id,
           reviewerId: uid,
           sellerId: order.sellerId,
           listingId: order.listingId,

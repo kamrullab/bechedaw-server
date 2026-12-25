@@ -9,27 +9,35 @@ export default function inventory(app) {
       sellerId: uid,
       status: { $in: ["pending", "approved", "rejected"] },
     };
-    if (body.remove)
-      return res.json(
-        await c("listings").updateOne(key, { $set: { status: "removed" } }),
+    if (body.remove) {
+      ensure(
+        (await c("listings").updateOne(key, { $set: { status: "removed" } }))
+          .matchedCount,
+        409,
+        "This item cannot be removed",
       );
+      return res.json(true);
+    }
     let fields = z
       .object({
-        title: text,
+        title: text.max(120),
         description: text,
         category: text,
-        location: text,
+        location: text.max(100),
         condition: z.enum(["Used", "New", "Like new", "Refurbished"]),
         price: z.coerce.number().int().positive().max(999999),
         image: photo.or(z.string().regex(/^\/\d+\.jpg$/)),
         extraImages: z.array(photo).max(4).optional(),
       })
       .parse(body);
-    ensure(
-      await c("categories").findOne({ name: fields.category, active: true }),
-    );
+    const category = await c("categories").findOne({
+      name: fields.category,
+      active: true,
+    });
+    ensure(category, 400, "Choose an active category");
     let item = {
       ...fields,
+      categoryId: category._id,
       images: [fields.image, ...(fields.extraImages || [])],
       sellerId: uid,
       status: "pending",

@@ -19,13 +19,19 @@ export default function profiles(app) {
       .object({
         name: text,
         image: photo,
-        phone: text,
+        phone: z
+          .string()
+          .trim()
+          .regex(/^\+?[\d ()-]{7,20}$/),
         address: text,
         businessName: text.optional(),
         businessDescription: text.optional(),
       })
       .parse(body);
-    await c("users").updateOne({ _id: me._id }, { $set: patch });
+    await c("users").updateOne(
+      { _id: me._id },
+      { $set: { ...patch, updatedAt: new Date() } },
+    );
     res.json(patch);
   });
   app.post("/api/wishlist", async ({ me, body: { id } }, res) => {
@@ -53,7 +59,15 @@ export default function profiles(app) {
       .parse(body);
     await c("sellerApplications").updateOne(
       { _id: uid },
-      { $set: { ...fields, status: "pending", createdAt: new Date() } },
+      {
+        $set: {
+          ...fields,
+          userId: uid,
+          status: "pending",
+          createdAt: new Date(),
+        },
+        $unset: { reviewedAt: "", reviewedBy: "" },
+      },
       { upsert: true },
     );
     await c("users").updateOne(
@@ -61,6 +75,8 @@ export default function profiles(app) {
       {
         $set: {
           sellerStatus: "pending",
+          businessName: fields.businessName,
+          businessDescription: fields.businessDescription,
         },
       },
     );

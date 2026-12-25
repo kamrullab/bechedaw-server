@@ -1,4 +1,5 @@
 import { preview } from "./preview.js";
+import receipt from "./receipt.js";
 import orders from "./orders.js";
 import payments, { webhook } from "./payments.js";
 import dashboard from "./dashboard.js";
@@ -23,7 +24,15 @@ assistant(app);
 if (!process.env.MONGODB_URI && process.env.PREVIEW_ADMIN)
   preview(app, process.env.PREVIEW_ADMIN);
 mount(app);
-for (const route of [orders, payments, dashboard, profiles, inventory, admin])
+for (const route of [
+  receipt,
+  orders,
+  payments,
+  dashboard,
+  profiles,
+  inventory,
+  admin,
+])
   route(app);
 app.use((err, req, res, next) => {
   if (err.code === 11000)

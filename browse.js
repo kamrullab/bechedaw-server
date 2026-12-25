@@ -27,6 +27,19 @@ export default function browse(app) {
       price: { $gte: Number(q.min || 0), $lte: Number(q.max || 1e10) },
       location: { $regex: escapeText(q.location), $options: "i" },
     };
+    ensure(
+      Number.isFinite(filter.price.$gte) &&
+        Number.isFinite(filter.price.$lte) &&
+        filter.price.$gte >= 0 &&
+        filter.price.$lte >= filter.price.$gte,
+      400,
+      "Enter a valid minimum and maximum price",
+    );
+    ensure(
+      !q.sort || ["low", "high", "popular", "newest"].includes(q.sort),
+      400,
+      "Invalid sort order",
+    );
     if (q.q)
       filter.$or = ["title", "description"].map((k) => ({
         [k]: { $regex: escapeText(q.q), $options: "i" },

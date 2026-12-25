@@ -1,4 +1,10 @@
 import { c } from "./db.js";
+async function total(name, match = {}) {
+  const [row] = await c(name)
+    .aggregate([{ $match: match }, { $count: "value" }])
+    .toArray();
+  return row?.value || 0;
+}
 const countBy = (name, match, field) =>
   c(name)
     .aggregate([
@@ -43,7 +49,10 @@ export async function analytics({ admin, seller, uid, scope }) {
     result.saved = user?.wishlist || 0;
   }
   if (admin || seller) {
-    result.listings = await c("listings").countDocuments(scope);
+    result.listings = await total("listings", {
+      ...scope,
+      status: { $ne: "removed" },
+    });
     result.categories = await c("listings")
       .aggregate([
         { $match: scope },
@@ -64,8 +73,11 @@ export async function analytics({ admin, seller, uid, scope }) {
     result.listingTrend = await countByDate("listings", scope, "createdAt");
   }
   if (admin) {
-    result.users = await c("users").countDocuments();
-    result.sellers = await c("users").countDocuments({ role: "seller" });
+    result.users = await total("users");
+    result.sellers = await total("users", { role: "seller" });
+    result.pendingApplications = await total("sellerApplications", {
+      status: "pending",
+    });
     result.applications = await countBy("sellerApplications", {}, "status");
     result.approvals = await countByDate(
       "sellerApplications",

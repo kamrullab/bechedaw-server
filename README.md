@@ -27,3 +27,5 @@ Use an isolated MongoDB Atlas database user with read/write access to bechedaw a
 Run npm run setup with the database and auth values in .env before deployment. This creates indexes, accounts, categories and test inventory. Back up the private credentials. Use vercel --prod to deploy. Register checkout.session.completed and checkout.session.expired on https://bechedaw-api-kamrullab.vercel.app/api/webhook in Stripe test mode.
 
 Without MONGODB_URI the service uses read-only sample data. The optional PREVIEW_ADMIN secret enables the independent evaluator preview. Verify real provider callbacks, Atlas connectivity and Gemini before submission. Use test payments only. A network interruption during checkout creation may require reconciliation with Stripe before clearing a reservation. Pending provider refunds require a status recheck.
+
+PDFKit generates downloadable sandbox receipts for authorized order participants. Category renames update attached listings in a MongoDB transaction.

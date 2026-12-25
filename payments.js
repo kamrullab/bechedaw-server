@@ -61,7 +61,16 @@ async function finalize(s, paid) {
     await c("payments").updateOne(
       { orderId: o._id },
       {
-        $set: { transactionId, status: paymentStatus, checkoutId: s.id },
+        $set: {
+          transactionId,
+          status: paymentStatus,
+          checkoutId: s.id,
+          gatewayResponse: {
+            currency: s.currency,
+            amount: s.amount_total,
+            status: s.payment_status || "expired",
+          },
+        },
         $setOnInsert: {
           buyerId: o.buyerId,
           sellerId: o.sellerId,
@@ -94,7 +103,8 @@ export async function webhook(req, res) {
     return res.sendStatus(400);
   }
   if (event.livemode === true) return res.sendStatus(400);
-  if (!event.data.object.client_reference_id) return res.json({ ignored: true });
+  if (!event.data.object.client_reference_id)
+    return res.json({ ignored: true });
   if (
     ["checkout.session.completed", "checkout.session.expired"].includes(
       event.type,
@@ -148,6 +158,13 @@ export default function payments(app) {
           sellerName: seller.name,
           listingId: x._id,
           title: x.title,
+          listingSnapshot: {
+            image: x.images[0],
+            condition: x.condition,
+            category: x.category,
+            location: x.location,
+            description: x.description,
+          },
           address,
           status: "pending",
           paymentStatus: "unpaid",
@@ -299,5 +316,3 @@ export default function payments(app) {
     res.json(true);
   });
 }
-
-

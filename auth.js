@@ -4,6 +4,7 @@ import { jwt } from "better-auth/plugins";
 import { toNodeHandler, fromNodeHeaders } from "better-auth/node";
 import { createLocalJWKSet, jwtVerify } from "jose";
 import { db, client, env, c, ensure } from "./db.js";
+import { z } from "zod";
 import { ObjectId } from "mongodb";
 export const origin = env.BETTER_AUTH_URL || "http://localhost:3000";
 import { createAuthMiddleware, APIError } from "better-auth/api";
@@ -30,8 +31,10 @@ export const auth =
           if (
             !/[A-Z]/.test(password) ||
             !/[a-z]/.test(password) ||
-            !name.trim() ||
-            !/^https:\/\//.test(image)
+            typeof name !== "string" ||
+            name.trim().length < 2 ||
+            name.length > 100 ||
+            !z.url({ protocol: /^https$/ }).safeParse(image).success
           )
             throw new APIError("BAD_REQUEST", {
               message:
@@ -57,6 +60,7 @@ export const auth =
                 { _id: String(u.id) },
                 {
                   $setOnInsert: {
+                    userId: String(u.id),
                     status: "pending",
                     createdAt: new Date(),
                     businessName: u.name,
@@ -89,6 +93,11 @@ export function mount(app) {
     const headers = fromNodeHeaders(req.headers);
     const session = await auth.api.getSession({ headers });
     ensure(session, 401, "Please sign in");
+    ensure(
+      /^Bearer \S+$/.test(req.headers.authorization || ""),
+      401,
+      "Sign in again",
+    );
     const keys = await auth.api.getJwks({ headers });
     const { payload } = await jwtVerify(
       (req.headers.authorization || "").slice(7),
