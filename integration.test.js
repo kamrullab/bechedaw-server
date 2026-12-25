@@ -100,6 +100,8 @@ test("Marketplace role lifecycle", async (t) => {
   const { stripe } = await import("./payments.js");
   let session;
   stripe.checkout.sessions.create = async (args) => {
+    assert.deepEqual(args.allowed_payment_method_types, ["card"]);
+    assert.equal(args.payment_method_types, undefined);
     session = {
       id: "cs_test_" + args.client_reference_id,
       client_reference_id: args.client_reference_id,
@@ -214,3 +216,4 @@ test("Marketplace role lifecycle", async (t) => {
   await admin("admin", { action: "ban", id });
   await seller("dashboard", null, 403);
 });
+

@@ -172,7 +172,7 @@ export default function payments(app) {
       checkout = await stripe.checkout.sessions.create(
         {
           mode: "payment",
-          payment_method_types: ["card"],
+          allowed_payment_method_types: ["card"],
           metadata: { marketplace: "bechedaw", orderId: id },
           client_reference_id: id,
           expires_at: Math.floor(Date.now() / 1000) + 2100,
@@ -299,4 +299,5 @@ export default function payments(app) {
     res.json(true);
   });
 }
+
 
