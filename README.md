@@ -1,31 +1,75 @@
+![Bechedaw.com server](./docs/banner.svg)
+
+<div align="center">
+
+![Express](https://img.shields.io/badge/Express-111827?style=for-the-badge) ![MongoDB](https://img.shields.io/badge/MongoDB-047857?style=for-the-badge) ![Better Auth](https://img.shields.io/badge/Better_Auth-2563eb?style=for-the-badge) ![Stripe](https://img.shields.io/badge/Stripe-635bff?style=for-the-badge) ![Gemini](https://img.shields.io/badge/Gemini-b45309?style=for-the-badge)
+
+**[Live marketplace](https://bechedaw-kamrullab.vercel.app)** · [Browse products](https://bechedaw-kamrullab.vercel.app/browse) · [Inventory API](https://bechedaw-api-kamrullab.vercel.app/api/listings) · [Client repository](https://github.com/kamrullab/bechedaw-client)
+
+</div>
+
 # Bechedaw.com API
 
-[Marketplace](https://bechedaw-kamrullab.vercel.app) · [Inventory API](https://bechedaw-api-kamrullab.vercel.app/api/listings) · [Client](https://github.com/kamrullab/bechedaw-client)
+This Express API powers a community marketplace for pre-owned goods in Bangladesh. MongoDB stores listings and orders, Better Auth manages sessions and jose verifies signed tokens against the current account.
 
-Community resale marketplace for Bangladesh. Express, MongoDB, Better Auth, jose, Zod and Stripe power the API. Gemini selects listing IDs from public product data and the API renders matching products. Without a key, a keyword search and FAQ remain available.
+## 🔎 Explore public data
 
-## Local development
+| Request | Result |
+| --- | --- |
+| [GET /api/categories](https://bechedaw-api-kamrullab.vercel.app/api/categories) | Active categories |
+| [GET /api/listings?q=headphones&max=4000](https://bechedaw-api-kamrullab.vercel.app/api/listings?q=headphones&max=4000) | Approved listings within a BDT budget |
+| [GET /api/listings?page=2](https://bechedaw-api-kamrullab.vercel.app/api/listings?page=2) | Second page of the catalog |
 
-Use Node 22 and npm ci. Create .env with a random BETTER_AUTH_SECRET of at least 32 bytes. Run npm run local to start a loopback MongoDB replica set with persistent .local-db storage and the API at port 4000. The first run downloads a MongoDB binary via mongodb-memory-server-core. Use localhost:3000 for the client. Use only synthetic data and sample documents for local evaluation.
+## 🧩 How an order works
 
-Run npm test for a disposable database test. The test uses actual Better Auth sessions and signed JWTs, checks buyer, seller and administrator authorization, verifies Stripe signatures with simulated provider calls, and tests order transitions, duplicate reviews and refunds.
+1. An administrator approves the seller and the listing.
+2. The API reserves the item and reads its price from MongoDB.
+3. Stripe Checkout handles the test payment. The server validates the signed event, session, currency and amount.
+4. The seller ships the order. The buyer confirms delivery and can submit one review.
 
-## Evaluation accounts
+PDFKit generates receipts for authorized participants. Zod validates incoming data. Gemini selects product IDs from the public catalog, with keyword search available during outages.
 
-The setup script generates separate passwords for admin@bechedaw.example, seller@bechedaw.example and user@bechedaw.example. Look in .env.local-accounts for local testing or .env.accounts after Atlas initialization. Send evaluator credentials privately. The public preview login is separate and read-only. It cannot access MongoDB.
+## 🛠️ Local development
 
-## Vercel and Atlas
+Use Node.js 22. Create a private `.env` with a random `BETTER_AUTH_SECRET` of at least 32 bytes.
 
-Use an isolated MongoDB Atlas database user with read/write access to bechedaw and allow database access from the setup host and deployment network. Use a replica set for transactions. Set these API project variables privately.
+```sh
+npm ci
+npm run local
+```
 
-- MONGODB_URI containing the Atlas driver connection string
-- BETTER_AUTH_URL=https://bechedaw-kamrullab.vercel.app
-- BETTER_AUTH_SECRET generated locally
-- STRIPE_SECRET_KEY in test mode and STRIPE_WEBHOOK_SECRET
-- GEMINI_API_KEY and optionally GEMINI_MODEL
+The local API runs at port 4000. The first run downloads MongoDB through `mongodb-memory-server-core` and stores data in `.local-db`. Start the [client](https://github.com/kamrullab/bechedaw-client) at [localhost:3000](http://localhost:3000).
 
-Run npm run setup with the database and auth values in .env before deployment. This creates indexes, accounts, categories and test inventory. Back up the private credentials. Use vercel --prod to deploy. Register checkout.session.completed and checkout.session.expired on https://bechedaw-api-kamrullab.vercel.app/api/webhook in Stripe test mode.
+Run `npm test` with a disposable replica set to check permissions, payment signatures, duplicate events, receipts and refunds. Stripe calls are simulated in the test suite.
 
-Without MONGODB_URI the service uses read-only sample data. The optional PREVIEW_ADMIN secret enables the independent evaluator preview. Verify real provider callbacks, Atlas connectivity and Gemini before submission. Use test payments only. A network interruption during checkout creation may require reconciliation with Stripe before clearing a reservation. Pending provider refunds require a status recheck.
+## 🔐 Deployment settings
 
-PDFKit generates downloadable sandbox receipts for authorized order participants. Category renames update attached listings in a MongoDB transaction.
+| Server variable | Purpose |
+| --- | --- |
+| `MONGODB_URI` | Atlas replica set with read/write access to the bechedaw database |
+| `BETTER_AUTH_URL` | https://bechedaw-kamrullab.vercel.app |
+| `BETTER_AUTH_SECRET` | Private session secret |
+| `STRIPE_SECRET_KEY` | Stripe sandbox secret key |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret for the same sandbox |
+| `GEMINI_API_KEY` | Shopping assistant |
+| `GEMINI_MODEL` | Optional model override |
+
+Allow connections from the deployment and setup hosts. Run `npm run setup` to initialize indexes, categories, accounts and sample listings. Set the variables in Vercel and deploy with `vercel --prod`.
+
+Register `checkout.session.completed` and `checkout.session.expired` at `https://bechedaw-api-kamrullab.vercel.app/api/webhook`. Reconcile interrupted checkout creation with Stripe before clearing reservations. Recheck pending refunds with the provider.
+
+Without Atlas, the API serves sample data. The optional `PREVIEW_ADMIN` setting enables read-only evaluation in that mode.
+
+## 🧪 Evaluation accounts
+
+| Role | Email |
+| --- | --- |
+| 🟢 Buyer | `user@bechedaw.example` |
+| 🔵 Seller | `seller@bechedaw.example` |
+| 🟣 Admin | `admin@bechedaw.example` |
+
+[Sign in](https://bechedaw-kamrullab.vercel.app/login) with the password provided privately. The server generates credentials in `.env.local-accounts` for local development and `.env.accounts` for Atlas.
+
+> [!IMPORTANT]
+> Checkout runs in Stripe’s sandbox. Use test cards and sample documents only.
+

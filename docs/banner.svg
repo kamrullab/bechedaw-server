@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 278" width="1120" height="278" role="img" aria-label="Bechedaw.com server">
+<rect width="1120" height="278" rx="26" fill="#172344"/>
+<circle cx="997" cy="118" r="220" fill="#4948ae"/>
+<circle cx="941" cy="136" r="112" fill="#ffda46"/>
+<g transform="translate(941 136) rotate(-10)" fill="none" stroke="#12312f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-65" y="-50" width="130" height="100" rx="14" fill="#fff9e7"/><path d="M-39 -18L-17 0L-39 18M3 19H36"/>
+</g>
+<path d="M790 32v48M766 56h48M1071 190v32M1055 206h32" stroke="#fff9e7" stroke-width="7" stroke-linecap="round"/>
+<g font-family="Arial,sans-serif" font-weight="bold"><text x="58" y="66" fill="#ffda46" letter-spacing="4" font-size="19">BANGLADESH  /  MARKETPLACE API</text>
+<text x="54" y="158" font-size="84" letter-spacing="-4" fill="white">Bechedaw<tspan fill="#ffda46">.com</tspan></text>
+<text x="58" y="218" fill="#e4fff5" font-size="28" font-weight="normal">From listing approval to the last receipt.</text></g></svg>
