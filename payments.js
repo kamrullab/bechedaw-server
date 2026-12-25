@@ -5,7 +5,8 @@ import { text } from "./profiles.js";
 import { notify } from "./notifications.js";
 import { ObjectId } from "mongodb";
 export const stripe =
-  env.STRIPE_SECRET_KEY && new Stripe(env.STRIPE_SECRET_KEY);
+  /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || "") &&
+  new Stripe(env.STRIPE_SECRET_KEY);
 const transact = (fn) =>
   client.withSession((session) => session.withTransaction(() => fn(session)));
 async function finalize(s, paid) {
@@ -15,6 +16,15 @@ async function finalize(s, paid) {
       { session },
     );
     if (!o) return;
+    const pending = await c("payments").findOne(
+      { orderId: o._id, status: "pending" },
+      { session },
+    );
+    ensure(
+      pending && (!pending.checkoutId || pending.checkoutId === s.id),
+      400,
+      "Checkout session mismatch",
+    );
     ensure(
       s.amount_total === o.amount * 100 &&
         s.currency === "bdt" &&
@@ -72,10 +82,10 @@ async function finalize(s, paid) {
   });
 }
 export async function webhook(req, res) {
-  ensure(stripe && env.STRIPE_WEBHOOK_SECRET && client, 503);
+  ensure(env.STRIPE_WEBHOOK_SECRET && client, 503);
   let event;
   try {
-    event = stripe.webhooks.constructEvent(
+    event = Stripe.webhooks.constructEvent(
       req.body,
       req.headers["stripe-signature"],
       env.STRIPE_WEBHOOK_SECRET,
@@ -83,6 +93,8 @@ export async function webhook(req, res) {
   } catch {
     return res.sendStatus(400);
   }
+  if (event.livemode === true) return res.sendStatus(400);
+  if (!event.data.object.client_reference_id) return res.json({ ignored: true });
   if (
     ["checkout.session.completed", "checkout.session.expired"].includes(
       event.type,
@@ -108,7 +120,7 @@ export default function payments(app) {
       );
       ensure(x, 409, "Listing unavailable");
       ensure(
-        !x.isSample || env.STRIPE_SECRET_KEY.startsWith("sk_test_"),
+        !x.isSample || /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY),
         409,
         "Sample goods are for test checkout only",
       );
@@ -161,6 +173,7 @@ export default function payments(app) {
         {
           mode: "payment",
           payment_method_types: ["card"],
+          metadata: { marketplace: "bechedaw", orderId: id },
           client_reference_id: id,
           expires_at: Math.floor(Date.now() / 1000) + 2100,
           line_items: [
@@ -286,3 +299,4 @@ export default function payments(app) {
     res.json(true);
   });
 }
+

@@ -115,6 +115,31 @@ test("Marketplace role lifecycle", async (t) => {
   await buyer("checkout", purchase);
   assert.equal(session.amount_total, 50000);
   await buyer("checkout", purchase, 409);
+  for (const patch of [
+    { id: "cs_test_mismatch" },
+    { amount_total: 1 },
+    { currency: "usd" },
+    { payment_status: "unpaid" },
+  ]) {
+    const body = JSON.stringify({
+      type: "checkout.session.completed",
+      data: { object: { ...session, ...patch } },
+    });
+    const signature = stripe.webhooks.generateTestHeaderString({
+      payload: body,
+      secret: "whsec_local",
+    });
+    const result = await fetch(url + "webhook", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "stripe-signature": signature,
+      },
+      body,
+    });
+    assert.equal(result.status, 400);
+  }
+  assert.equal(await c("payments").countDocuments({ status: "paid" }), 0);
   const payload = JSON.stringify({
     type: "checkout.session.completed",
     data: { object: session },
