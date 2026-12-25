@@ -109,20 +109,27 @@ export default function assistant(app) {
       ? result.topic
       : Object.keys(faq).find((k) => new RegExp("\\b" + k, "i").test(q)) ||
         "search";
-    const matches = items
-      .filter((x) =>
-        ai
-          ? result.ids.includes(x.id)
-          : q
-              .toLowerCase()
-              .split(/\s+/)
-              .some(
-                (w) =>
-                  w.length > 2 &&
-                  (x.title + " " + x.category).toLowerCase().includes(w),
-              ),
-      )
-      .slice(0, 5);
+    const previous = history.at(-1) || "";
+    const followup =
+      limit < 1e10 && /which|those|ones|কোনটা|এগুলোর|ওগুলোর|এদের/i.test(q);
+    const shortlist = items.filter((x) => previous.includes(x.title + " BDT "));
+    const matches =
+      followup && shortlist.length
+        ? shortlist.slice(0, 5)
+        : items
+            .filter((x) =>
+              ai
+                ? result.ids.includes(x.id)
+                : q
+                    .toLowerCase()
+                    .split(/\s+/)
+                    .some(
+                      (w) =>
+                        w.length > 2 &&
+                        (x.title + " " + x.category).toLowerCase().includes(w),
+                    ),
+            )
+            .slice(0, 5);
     if (ai)
       matches.sort(
         (a, b) => result.ids.indexOf(a.id) - result.ids.indexOf(b.id),
