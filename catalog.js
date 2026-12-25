@@ -39,3 +39,40 @@ export const samples = [
   views: 50 - i,
   createdAt: new Date(Date.now() - i * 86400000),
 }));
+
+const additions = [
+  ["iPhone 13 Pro", 54500, 0, "128 GB phone with charging cable. Light wear around the edges."],
+  ["iPad mini 2021 Starlight", 36000, 0, "Compact Wi-Fi tablet for reading and notes. Includes a charging cable."],
+  ["Upholstered double bed", 22000, 1, "Padded headboard and double bed frame. Mattress sold separately."],
+  ["Three-seat sofa", 17500, 1, "Comfortable sofa with wide arms and removable cushions. Local pickup."],
+  ["Cherry bedside table", 2800, 1, "Compact wooden nightstand with storage for books and small essentials."],
+  ["Executive office chair", 6200, 1, "Padded conference chair for a study or home office."],
+  ["Blue and black check shirt", 750, 2, "Medium button-down shirt with a relaxed fit and long sleeves."],
+  ["Black sunglasses", 950, 2, "Lightweight dark frames with a soft storage pouch."],
+  ["White faux leather backpack", 1600, 2, "Compact day bag with adjustable straps and a zipped main compartment."],
+  ["Kawasaki Z800", 780000, 3, "Sport motorcycle with two keys. Arrange a viewing to inspect the bike."],
+  ["City scooter", 94000, 3, "Automatic scooter for short city trips. Includes a spare key."],
+  ["Dodge Charger SXT", 4950000, 3, "Rear-wheel drive sedan with automatic transmission and a spacious cabin."],
+  ["Chrysler Pacifica Touring", 4150000, 3, "Family minivan with sliding doors and flexible passenger seating."],
+  ["Countertop electric stove", 2400, 5, "Portable electric cooker for small kitchens and studio flats."],
+  ["Hand blender", 1250, 5, "Compact immersion blender for soups, smoothies and sauces."],
+  ["Microwave oven", 6700, 5, "Countertop microwave with a removable turntable for easy cleaning."],
+  ["Bathroom vanity with mirror", 11000, 1, "Wooden vanity unit with basin and matching mirror. Pickup required."],
+  ["Pride and Prejudice", 350, 4, "Jane Austen's classic novel in English. Paperback with a lightly worn spine."],
+  ["Alice's Adventures in Wonderland", 280, 4, "English edition of Lewis Carroll's adventure story for young readers."],
+  ["The Adventures of Sherlock Holmes", 420, 4, "Arthur Conan Doyle's collection of twelve detective stories in English."],
+];
+export const extraSamples = additions.map(([title, price, category, description], i) => ({
+  _id: "demo-" + (i + 1),
+  title, price, description,
+  category: categories[category],
+  images: ["/catalog/" + (i + 1) + (i < 17 ? ".webp" : ".jpg")],
+  condition: i % 2 ? "Like new" : "Used",
+  location: ["Banani", "Uttara", "Mirpur", "Dhanmondi", "Gulshan"][i % 5] + ", Dhaka",
+  status: "approved",
+  isSample: true,
+  featured: [1, 3, 8, 19].includes(i),
+  views: 0,
+  createdAt: new Date(Date.now() - (i * 7 % 20) * 1000),
+}));
+samples.push(...extraSamples);
