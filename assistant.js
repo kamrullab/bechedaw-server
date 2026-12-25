@@ -10,17 +10,27 @@ const faq = {
     "New means unused. Like new means minimal wear. Used items may show wear. Refurbished items have been restored. Check each description before buying.",
   search: "Here are matching available listings. Prices are in BDT.",
 };
+const bangla = {
+  sell: "রেজিস্ট্রেশনে Sell নির্বাচন করুন অথবা ড্যাশবোর্ড থেকে আবেদন করুন। অ্যাডমিনের অনুমোদনের পর পণ্য যোগ করতে পারবেন।",
+  buy: "পছন্দের পণ্যে Buy Now চাপুন। ঠিকানা দিয়ে Stripe-এ পেমেন্ট করুন। ড্যাশবোর্ডে অর্ডার দেখতে পাবেন।",
+  pay: "Stripe-এর টেস্ট মোডে কার্ড দিয়ে পেমেন্ট করুন। পণ্য পাঠানোর আগে অর্ডার থেকে রিফান্ড চাইতে পারবেন।",
+  review:
+    "পণ্য হাতে পেলে অর্ডারে Mark delivered চাপুন। প্রতি অর্ডারে একবার রেটিং ও রিভিউ দিতে পারবেন।",
+  condition:
+    "New মানে অব্যবহৃত, Like new মানে প্রায় নতুন, Used মানে ব্যবহৃত আর Refurbished মানে মেরামত করে ব্যবহারযোগ্য করা হয়েছে।",
+  search: "আপনার পছন্দের সঙ্গে মিলে এমন পণ্য পাওয়া গেছে।",
+};
 async function recommend(question, history, items) {
   const response = await fetch(
     "https://generativelanguage.googleapis.com/v1beta/models/" +
-      (env.GEMINI_MODEL || "gemini-2.5-flash") +
+      (env.GEMINI_MODEL || "gemini-3.1-flash-lite") +
       ":generateContent",
     {
       method: "POST",
       signal: AbortSignal.timeout(10000),
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": env.GEMINI_API_KEY,
+        "x-goog-api-key": env.GEMINI_API_KEY.trim(),
       },
       body: JSON.stringify({
         systemInstruction: {
@@ -61,8 +71,14 @@ export default function assistant(app) {
     const history = Array.isArray(body.history)
       ? body.history.slice(-4).map((x) => String(x).slice(0, 250))
       : [];
+    const bn = /[\u0980-\u09ff]/.test(q);
+    const normalized = q
+      .replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 2534))
+      .replaceAll(",", "");
     const limit = Number(
-      q.replaceAll(",", "").match(/(?:under|below|max)\s*(\d+)/i)?.[1] || 1e10,
+      normalized.match(/(?:under|below|max)\s*(\d+)/i)?.[1] ||
+        normalized.match(/(\d+)\s*(?:টাকা[র]?|৳)?\s*(?:মধ্যে|নিচে|কমে)/)?.[1] ||
+        1e10,
     );
     const rows = db
       ? await c("listings")
@@ -100,17 +116,18 @@ export default function assistant(app) {
               .some(
                 (w) =>
                   w.length > 2 &&
-                  (x.title + " " + x.category + " " + x.location)
-                    .toLowerCase()
-                    .includes(w),
+                  (x.title + " " + x.category).toLowerCase().includes(w),
               ),
       )
       .slice(0, 5);
     const answer =
       topic === "search" && !matches.length
-        ? "No matching listing found. Try a broader category or budget."
-        : faq[topic];
+        ? bn
+          ? "এমন কোনো পণ্য পাওয়া যায়নি। অন্য বাজেট বা ক্যাটাগরি দিয়ে খুঁজুন।"
+          : "No matching listing found. Try a broader category or budget."
+        : (bn ? bangla : faq)[topic];
     res.json({
+      mode: ai ? "gemini" : "keyword",
       answer: (ai ? "" : "Keyword mode · AI offline\n") + answer,
       matches,
     });
