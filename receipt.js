@@ -26,7 +26,7 @@ export default function receipt(app) {
       .fillColor("#006953")
       .font("Helvetica-Bold")
       .fontSize(24)
-      .text("Bechedaw.com")
+      .text("Bechedaw")
       .moveDown();
     pdf
       .fillColor("#152f2c")
