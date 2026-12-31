@@ -1,3 +1,4 @@
+import { catalogPage } from "./catalog-page.js";
 import { ObjectId } from "mongodb";
 import { c, db, escapeText, ensure } from "./db.js";
 import { samples, categories } from "./catalog.js";
@@ -21,7 +22,11 @@ export default function browse(app) {
         : categories.map((name) => ({ name })),
     ),
   );
-  app.get("/api/listings", async ({ query: q }, res) => {
+  app.get("/api/listings", async (req, res) => {
+    const q = req.query;
+    res.vary("Accept");
+    const send = data => q.format !== "json" && req.accepts(["json", "html"]) === "html"
+      ? res.send(catalogPage(req, data)) : res.json(data);
     let filter = {
       status: "approved",
       price: { $gte: Number(q.min || 0), $lte: Number(q.max || 1e10) },
@@ -53,7 +58,7 @@ export default function browse(app) {
       }[q.sort] || { createdAt: -1 },
       skip = (Math.max(1, parseInt(q.page) || 1) - 1) * 8;
     if (db)
-      return res.json({
+      return send({
         items: await c("listings")
           .find(filter)
           .sort({ ...sort, _id: 1 })
@@ -73,7 +78,7 @@ export default function browse(app) {
         new RegExp(escapeText(q.q), "i").test(x.title + " " + x.description),
     );
     if (sort.price) rows.sort((a, b) => (a.price - b.price) * sort.price);
-    res.json({
+    send({
       items: rows.slice(skip, skip + 8),
       count: rows.length,
       preview: true,

@@ -45,6 +45,17 @@ The response includes `answer`, up to five `matches` and a `mode` of `gemini` or
 
 ## 🔑 Demo login
 
+**Public demo site · Read-only admin access**
+
+| [Sign in to Bechedaw](https://bechedaw-kamrullab.vercel.app/login) | Demo credentials |
+| --- | --- |
+| Email | `demo-admin@bechedaw.example` |
+| Password | `BechedawDemo26` |
+
+Open the [admin overview](https://bechedaw-kamrullab.vercel.app/dashboard/admin) in the same tab after signing in. This preview uses isolated sample records. You can inspect listings and categories without changing live data.
+
+### Local accounts
+
 [Sign in](https://bechedaw-kamrullab.vercel.app/login) · [Admin overview](https://bechedaw-kamrullab.vercel.app/dashboard/admin) · [Local sign-in](http://localhost:3000/login)
 
 | Role | Demo email | What to try |
@@ -53,7 +64,7 @@ The response includes `answer`, up to five `matches` and a `mode` of `gemini` or
 | Seller | `seller@bechedaw.example` | Add a listing, track sales and update shipping. |
 | Buyer | `user@bechedaw.example` | Save a listing, follow an order and review a delivered purchase. |
 
-**Hosted admin password** is shared privately with authorized reviewers. Public browsing and chat work without a login.
+Local accounts are separate from the public demo. Public browsing and chat work without a login.
 
 **Local admin password** is generated on first startup. Run `npm run local` in the server repository, then use this command in a second terminal in that same directory. Sign in on localhost with the admin email above and the printed password.
 
@@ -64,6 +75,8 @@ node -e "const accounts = JSON.parse(require('fs').readFileSync('.env.local-acco
 Keep the accounts file private. Local credentials belong to your local database.
 
 ## 🔎 Explore public data
+
+[Explore the visual catalog](https://bechedaw-api-kamrullab.vercel.app/api/listings) or [open the JSON response](https://bechedaw-api-kamrullab.vercel.app/api/listings?format=json). Browser navigation shows cards, search and pagination. API clients can send `Accept: application/json` or use `format=json`.
 
 | Request | Result |
 | --- | --- |

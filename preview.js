@@ -3,21 +3,22 @@ import { SignJWT, jwtVerify } from "jose";
 import { samples, categories } from "./catalog.js";
 import { ensure } from "./db.js";
 
-// Isolated preview only. Never mount alongside MongoDB-backed accounts.
-export function preview(app, config) {
+// Mount on a dedicated router. Only the in-memory catalog is available here.
+export function preview(app, config, publicDemo = false) {
   const [digest, key] = config.trim().split(":");
   if (![digest, key].every((x) => /^[a-f0-9]{64}$/.test(x))) return;
   const secret = Buffer.from(key, "hex");
   const user = {
     _id: "preview",
     name: "Demo Admin (read only)",
-    email: "admin@bechedaw.example",
+    image: "/favicon.svg",
+    email: publicDemo ? "demo-admin@bechedaw.example" : "admin@bechedaw.example",
     role: "admin",
     wishlist: [],
   };
-  const cookie = "__Host-bechedaw";
+  const cookie = publicDemo ? "__Host-bechedaw-demo" : "__Host-bechedaw";
   const options = { secure: true, httpOnly: true, sameSite: "lax", path: "/" };
-  app.use("/api", async (req, res, next) => {
+  app.use("/", async (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     const token = req.headers.cookie
       ?.split(/;\s*/)
@@ -33,7 +34,7 @@ export function preview(app, config) {
       req.preview = token;
     next();
   });
-  app.post("/api/auth/sign-in/email", async (req, res) => {
+  app.post("/auth/sign-in/email", async (req, res) => {
     const hash = createHash("sha256")
       .update(String(req.body?.password))
       .digest();
@@ -51,17 +52,17 @@ export function preview(app, config) {
       .sign(secret);
     res.cookie(cookie, token, { ...options, maxAge: 14400000 }).json({ user });
   });
-  app.post("/api/auth/sign-out", (req, res) =>
+  app.post("/auth/sign-out", (req, res) =>
     res.clearCookie(cookie, options).json(true),
   );
-  app.get("/api/auth/get-session", (req, res) =>
+  app.get("/auth/get-session", (req, res) =>
     res.json(req.preview ? { user } : null),
   );
-  app.get("/api/auth/token", (req, res) => {
+  app.get("/auth/token", (req, res) => {
     ensure(req.preview, 401, "Please sign in");
     res.json({ token: req.preview });
   });
-  app.use("/api", (req, res, next) => {
+  app.use("/", (req, res, next) => {
     ensure(
       req.preview && req.headers.authorization === "Bearer " + req.preview,
       401,
@@ -70,12 +71,12 @@ export function preview(app, config) {
     ensure(
       req.method === "GET",
       403,
-      "Read-only preview. Changes require a database connection.",
+      "This demo is read-only.",
     );
     next();
   });
-  app.get("/api/me", (req, res) => res.json(user));
-  app.get("/api/dashboard", (req, res) =>
+  app.get("/me", (req, res) => res.json(user));
+  app.get("/dashboard", (req, res) =>
     res.json({
       users: [user],
       listings: samples,

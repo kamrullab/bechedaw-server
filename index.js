@@ -1,3 +1,4 @@
+import { createHash, createHmac } from "node:crypto";
 import { preview } from "./preview.js";
 import receipt from "./receipt.js";
 import orders from "./orders.js";
@@ -20,9 +21,21 @@ app.post("/api/webhook", express.raw({ type: "application/json" }), webhook);
 mountAuth(app);
 app.use(express.json({ limit: "2mb" }));
 browse(app);
+if (process.env.BETTER_AUTH_SECRET) {
+  const demo = express.Router();
+  const digest = createHash("sha256").update("BechedawDemo26").digest("hex");
+  const key = createHmac("sha256", process.env.BETTER_AUTH_SECRET)
+    .update("bechedaw-public-preview-v1").digest("hex");
+  preview(demo, digest + ":" + key, true);
+  demo.use((req, res) => res.sendStatus(404));
+  app.use("/api/demo", demo);
+}
 assistant(app);
-if (!process.env.MONGODB_URI && process.env.PREVIEW_ADMIN)
-  preview(app, process.env.PREVIEW_ADMIN);
+if (!process.env.MONGODB_URI && process.env.PREVIEW_ADMIN) {
+  const legacy = express.Router();
+  preview(legacy, process.env.PREVIEW_ADMIN);
+  app.use("/api", legacy);
+}
 mount(app);
 for (const route of [
   receipt,
