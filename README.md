@@ -1,4 +1,4 @@
-![Bechedaw.com server](./docs/banner.svg)
+![Bechedaw server](./docs/banner.svg)
 
 <div align="center">
 
@@ -8,9 +8,60 @@
 
 </div>
 
-# Bechedaw.com API
+# Bechedaw API
 
 This Express API powers a community marketplace for pre-owned goods in Bangladesh. MongoDB stores listings and orders, Better Auth manages sessions and jose verifies signed tokens against the current account.
+
+> [!IMPORTANT]
+> **This is a demo site.** The catalog starts with 32 sample products in six categories. Checkout uses Stripe test mode. No real payments or deliveries take place. Use fictional details and test cards only.
+
+[Demo login](#-demo-login) · [Try the assistant](https://bechedaw-kamrullab.vercel.app/browse) · [Marketplace terms](https://bechedaw-kamrullab.vercel.app/terms)
+
+## 📊 What the API powers
+
+[![Admin dashboard showing orders, active listings, users and category totals](docs/admin.jpg)](https://bechedaw-kamrullab.vercel.app/dashboard/admin)
+
+| Catalog queries | Shopping assistant |
+| --- | --- |
+| ![Search, sort and price filters on the live marketplace](docs/browse.jpg) | ![Bilingual chat returning matching products](docs/chat.jpg) |
+| Approved inventory, eight results per page, location and condition filters, price limits and sorting. | English and Bangla queries, budget matching and links to approved listings. |
+
+### Try the assistant endpoint
+
+```sh
+curl https://bechedaw-api-kamrullab.vercel.app/api/assistant \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"Headphones under BDT 5000","history":[]}'
+```
+
+The response includes `answer`, up to five `matches` and a `mode` of `gemini` or `keyword`. The API accepts the last four history entries for follow-up questions.
+
+### Role-based workflows
+
+- **Buyers** save favorites, track purchases and access PDF receipts.
+- **Sellers** manage inventory, shipping and sales reports.
+- **Admins** review seller applications, moderate listings and reviews, manage categories and process refunds.
+- **Notifications** retain the latest 25 updates per account.
+
+## 🔑 Demo login
+
+[Sign in](https://bechedaw-kamrullab.vercel.app/login) · [Admin overview](https://bechedaw-kamrullab.vercel.app/dashboard/admin) · [Local sign-in](http://localhost:3000/login)
+
+| Role | Demo email | What to try |
+| --- | --- | --- |
+| Admin | `admin@bechedaw.example` | Inspect inventory, seller applications, orders and transaction totals. |
+| Seller | `seller@bechedaw.example` | Add a listing, track sales and update shipping. |
+| Buyer | `user@bechedaw.example` | Save a listing, follow an order and review a delivered purchase. |
+
+**Hosted admin password** is shared privately with authorized reviewers. Public browsing and chat work without a login.
+
+**Local admin password** is generated on first startup. Run `npm run local` in the server repository, then use this command in a second terminal in that same directory. Sign in on localhost with the admin email above and the printed password.
+
+```sh
+node -e "const accounts = JSON.parse(require('fs').readFileSync('.env.local-accounts','utf8')); console.log(accounts.find(a => a.role === 'admin').password)"
+```
+
+Keep the accounts file private. Local credentials belong to your local database.
 
 ## 🔎 Explore public data
 
@@ -40,7 +91,7 @@ npm run local
 
 The local API runs at port 4000. The first run downloads MongoDB through `mongodb-memory-server-core` and stores data in `.local-db`. Start the [client](https://github.com/kamrullab/bechedaw-client) at [localhost:3000](http://localhost:3000).
 
-Run `npm test` with a disposable replica set to check permissions, payment signatures, duplicate events, receipts and refunds. Stripe calls are simulated in the test suite.
+Run `npm test` to check permissions, payment signatures, duplicate events, receipts and refunds. Stripe calls are simulated in the test suite.
 
 ## 🔐 Deployment settings
 
@@ -59,17 +110,3 @@ Allow connections from the deployment and setup hosts. Run `npm run setup` to in
 Register `checkout.session.completed` and `checkout.session.expired` at `https://bechedaw-api-kamrullab.vercel.app/api/webhook`. Reconcile interrupted checkout creation with Stripe before clearing reservations. Recheck pending refunds with the provider.
 
 Without Atlas, the API serves sample data. The optional `PREVIEW_ADMIN` setting enables read-only evaluation in that mode.
-
-## 🧪 Evaluation accounts
-
-| Role | Email |
-| --- | --- |
-| 🟢 Buyer | `user@bechedaw.example` |
-| 🔵 Seller | `seller@bechedaw.example` |
-| 🟣 Admin | `admin@bechedaw.example` |
-
-[Sign in](https://bechedaw-kamrullab.vercel.app/login) with the password provided privately. The server generates credentials in `.env.local-accounts` for local development and `.env.accounts` for Atlas.
-
-> [!IMPORTANT]
-> Checkout runs in Stripe’s sandbox. Use test cards and sample documents only.
-
