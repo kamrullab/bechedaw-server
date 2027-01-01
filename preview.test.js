@@ -23,14 +23,24 @@ test("Public preview and browser catalog", async t => {
     assert.equal((await response.json()).items.length,8);
   }
   const endpoint = base+"demo/";
-  const login = await fetch(endpoint+"auth/sign-in/email", {
-    method:"POST", headers:{"content-type":"application/json"},
-    body: JSON.stringify({email:"demo-admin@bechedaw.example",password:"example"})
-  });
-  assert.equal(login.status,200);
-  const cookie = login.headers.get("set-cookie").split(";")[0];
-  const headers = {cookie, authorization:"Bearer "+cookie.split("=")[1]};
-  assert.equal((await fetch(endpoint+"dashboard")).status,401);
-  assert.equal((await fetch(endpoint+"dashboard",{headers})).status,200);
-  assert.equal((await fetch(endpoint+"admin",{headers,method:"POST"})).status,403);
+  for (const [name, role, password, section] of [
+    ["admin", "admin", "example", "users"],
+    ["seller", "seller", "BechedawSeller26", "sales"],
+    ["buyer", "user", "BechedawBuyer26", "orders"],
+  ]) {
+    const login = await fetch(endpoint+"auth/sign-in/email", {
+      method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({email:"demo-"+name+"@bechedaw.example",password})
+    });
+    assert.equal(login.status,200);
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const headers = {cookie, authorization:"Bearer "+cookie.split("=")[1]};
+    assert.equal((await fetch(endpoint+"dashboard")).status,401);
+    const me = await (await fetch(endpoint+"me",{headers})).json();
+    assert.equal(me.role, role);
+    const data = await (await fetch(endpoint+"dashboard",{headers})).json();
+    assert.ok(data[section].length);
+    assert.equal("users" in data, role === "admin");
+    assert.equal((await fetch(endpoint+"inventory",{headers,method:"POST"})).status,403);
+  }
 });

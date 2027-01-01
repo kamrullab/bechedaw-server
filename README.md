@@ -45,14 +45,15 @@ The response includes `answer`, up to five `matches` and a `mode` of `gemini` or
 
 ## 🔑 Demo login
 
-**Public demo site · Read-only admin access**
+**[Sign in to the demo site](https://bechedaw-kamrullab.vercel.app/login)** with any of these public accounts.
 
-| [Sign in to Bechedaw](https://bechedaw-kamrullab.vercel.app/login) | Demo credentials |
-| --- | --- |
-| Email | `demo-admin@bechedaw.example` |
-| Password | `BechedawDemo26` |
+| Role | Email | Password | Explore |
+| --- | --- | --- | --- |
+| Buyer | `demo-buyer@bechedaw.example` | `BechedawBuyer26` | Saved items, sample order and review |
+| Seller | `demo-seller@bechedaw.example` | `BechedawSeller26` | Inventory, sales and feedback |
+| Admin | `demo-admin@bechedaw.example` | `BechedawDemo26` | Users, categories and listings |
 
-Open the [admin overview](https://bechedaw-kamrullab.vercel.app/dashboard/admin) in the same tab after signing in. This preview uses isolated sample records. You can inspect listings and categories without changing live data.
+Each account opens its own read-only dashboard with sample records. Stay in the same tab and log out before switching roles. Changes and payments are disabled in this preview.
 
 ### Local accounts
 

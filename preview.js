@@ -16,6 +16,23 @@ export function preview(app, config, publicDemo = false) {
     role: "admin",
     wishlist: [],
   };
+  const accounts = [{ user, digest }];
+  if (publicDemo) {
+    for (const name of ["Seller", "Buyer"]) {
+      const seller = name === "Seller";
+      accounts.push({
+        digest: createHash("sha256").update("Bechedaw" + name + "26").digest("hex"),
+        user: {
+          ...user,
+          name: "Demo " + name + " (read only)",
+          email: "demo-" + name.toLowerCase() + "@bechedaw.example",
+          role: seller ? "seller" : "user",
+          ...(seller ? { sellerStatus: "approved", businessName: "Dhaka Finds" }
+            : { wishlist: ["0", "5", "demo-2"] }),
+        },
+      });
+    }
+  }
   const cookie = publicDemo ? "__Host-bechedaw-demo" : "__Host-bechedaw";
   const options = { secure: true, httpOnly: true, sameSite: "lax", path: "/" };
   app.use("/", async (req, res, next) => {
@@ -24,27 +41,31 @@ export function preview(app, config, publicDemo = false) {
       ?.split(/;\s*/)
       .find((x) => x.startsWith(cookie + "="))
       ?.slice(cookie.length + 1);
-    if (
-      token &&
-      (await jwtVerify(token, secret, {
-        algorithms: ["HS256"],
-        subject: user._id,
-      }).catch(() => null))
-    )
-      req.preview = token;
+    if (token) {
+      const verified = await jwtVerify(token, secret, {
+        algorithms: ["HS256"], subject: "preview",
+      }).catch(() => null);
+      if (verified) {
+        const role = verified.payload.role ?? "admin";
+        req.previewUser = accounts.find(a => a.user.role === role)?.user;
+        if (req.previewUser) req.preview = token;
+      }
+    }
     next();
   });
   app.post("/auth/sign-in/email", async (req, res) => {
+    const email = String(req.body?.email).trim().toLowerCase();
+    const account = accounts.find(a => a.user.email === email);
     const hash = createHash("sha256")
       .update(String(req.body?.password))
       .digest();
     ensure(
-      timingSafeEqual(hash, Buffer.from(digest, "hex")) &&
-        req.body?.email?.toLowerCase() === user.email,
+      account && timingSafeEqual(hash, Buffer.from(account.digest, "hex")),
       401,
       "Invalid email or password",
     );
-    const token = await new SignJWT({})
+    const { user } = account;
+    const token = await new SignJWT({ role: user.role })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(user._id)
       .setIssuedAt()
@@ -56,7 +77,7 @@ export function preview(app, config, publicDemo = false) {
     res.clearCookie(cookie, options).json(true),
   );
   app.get("/auth/get-session", (req, res) =>
-    res.json(req.preview ? { user } : null),
+    res.json(req.preview ? { user: req.previewUser } : null),
   );
   app.get("/auth/token", (req, res) => {
     ensure(req.preview, 401, "Please sign in");
@@ -66,7 +87,7 @@ export function preview(app, config, publicDemo = false) {
     ensure(
       req.preview && req.headers.authorization === "Bearer " + req.preview,
       401,
-      "Please sign in with the preview admin account",
+      "Please sign in with the demo account",
     );
     ensure(
       req.method === "GET",
@@ -75,19 +96,32 @@ export function preview(app, config, publicDemo = false) {
     );
     next();
   });
-  app.get("/me", (req, res) => res.json(user));
-  app.get("/dashboard", (req, res) =>
-    res.json({
-      users: [user],
+  app.get("/me", (req, res) => res.json(req.previewUser));
+  app.get("/dashboard", (req, res) => {
+    const viewer = req.previewUser;
+    const sale = {
+      _id: "sample-order", status: "delivered", paymentStatus: "paid",
+      title: samples[0].title, amount: samples[0].price, image: samples[0].images[0],
+      buyerName: "Demo Buyer", sellerName: "Dhaka Finds",
+    };
+    const review = { _id: sale._id, rating: 5, comment: "Just as described." };
+    const common = { months: [], orders: [], reviews: [], wishlist: [] };
+    if (viewer.role === "user") return res.json({
+      ...common, orders: [sale], reviews: [review],
+      wishlist: samples.filter(item => viewer.wishlist.includes(item._id)),
+    });
+    const catalog = {
       listings: samples,
-      categories: categories.map((name) => ({ _id: name, name })),
-      sellerApplications: [],
-      orders: [],
-      reviews: [],
-      payments: [],
-      months: [],
-      wishlist: [],
       inventory: [{ _id: "approved", count: samples.length }],
-    }),
-  );
+    };
+    if (viewer.role === "seller") return res.json({
+      ...common, ...catalog, sales: [sale], feedback: [review],
+    });
+    res.json({
+      ...common, ...catalog,
+      users: accounts.map(a => a.user),
+      categories: categories.map(name => ({ _id: name, name })),
+      sellerApplications: [], payments: [],
+    });
+  });
 }
